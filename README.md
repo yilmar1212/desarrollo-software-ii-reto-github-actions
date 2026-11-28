@@ -131,3 +131,61 @@ docker run --rm tuusuario/centro-misiones:1.0 Aurora 1000 400 600
 `docker pull` descarga la imagen identificada por ese nombre y etiqueta. Si es privada, el receptor necesitará permisos e iniciar sesión. Como alternativa, pueden compartir el código y el Dockerfile para que su compañero construya su propia imagen con `docker build`; en ese caso comparte el proyecto y la receta de construcción.
 
 La imagen conserva lo que se incluyó al construirla, pero no garantiza por sí sola que todos los servicios externos estén disponibles. Por ejemplo, consultar la galería de NASA seguirá requiriendo conexión y que la API responda. Anoten el comando y los argumentos usados para que otra persona pueda repetir la comprobación.
+
+
+
+---
+
+# Evidencias y cierre de la entrega
+
+## Datos de entrega
+
+- Repositorio / Pull Request: https://github.com/yilmar1212/desarrollo-software-ii-reto-github-actions.git
+- Commit: 695074c78d40fb318f88fe18481be909d42306e2 (se obtiene con `git log -1 --format=%H`)
+- Rama: `grupo#5/valentina-yilmar`
+- Imagen Docker (Drive): https://drive.google.com/drive/folders/1_IdXGKnDXS7BbwMpE-uZ5NPFXPuZWKr8?usp=drive_link
+
+## Ficha de evidencias
+
+| Caso | Entrada | Esperado | Observado | Evidencia |
+|---|---|---|---|---|
+| Misión aprobada | `Aurora 1000 400 600` | `APROBADA` | `APROBADA` | Captura de consola |
+| Misión rechazada | `Aurora 1000 400 601` | `RECHAZADA` | `RECHAZADA: capacidad superada` | Captura de consola |
+| Dato inválido | `Aurora 1000 -1` | Mensaje de datos inválidos | `Datos inválidos: Los pesos no pueden ser negativos: -1` | Captura de consola |
+| Pruebas locales | `.\gradlew.bat clean test` | Todas en verde | 10 tests, 0 fallos, 100 % | Captura de `build/reports/tests/test/index.html` |
+| GitHub Actions | Pull Request en el fork | Job `test` en verde y artefacto | `Success` (44 s), job `test` en verde (41 s), artefacto `reporte-pruebas` (8,19 KB) | Captura de la pestaña Actions |
+| Docker, aprobada | `docker run --rm centro-misiones:1.0 Aurora 1000 400 600` | `APROBADA` | `APROBADA` | Captura de terminal |
+| Docker, rechazada | `docker run --rm centro-misiones:1.0 Aurora 1000 400 601` | `RECHAZADA` | `RECHAZADA: capacidad superada` | Captura de terminal |
+| Galería NASA (consulta real) | `CentroControl --galeria` | JSON con resultados | Respuesta JSON con 3 resultados de 5940 coincidencias (`total_hits`), entre ellos "Apollo Footprint" (PIA24439) y "APOLLO X - CREW" (s69-35505) | Captura de terminal |
+| Galería NASA (prueba simulada) | `GaleriaNasaTest` | Verde | Verde (1 de las 10 pruebas) | Reporte de pruebas |
+
+La consulta real y la prueba simulada son evidencias distintas: la primera comprueba la integración con la NASA y la segunda solo que el cliente interpreta bien una respuesta conocida.
+
+## Preguntas del reto
+
+**¿Qué representa una imagen Docker?** Un paquete construido con la aplicación y todo lo necesario para ejecutarla (Java y las clases compiladas). Es una plantilla que no se ejecuta por sí sola.
+
+**¿Qué es un contenedor?** Una instancia en ejecución creada a partir de una imagen. Con `docker run` se crea, ejecuta la aplicación y, con `--rm`, se elimina al terminar; la imagen se conserva.
+
+**¿Por qué hay que reconstruir la imagen al cambiar el código?** Porque la imagen guarda las clases compiladas en el momento del `docker build`. Un contenedor nuevo parte de esa imagen y no ve los cambios posteriores; hay que volver a ejecutar `docker build`.
+
+**¿Por qué el `ENTRYPOINT` no incluye los argumentos?** Fija solo el programa (`java -cp /app/classes CentroControl`); los argumentos (`Aurora 1000 400 600`) se pasan en `docker run`, así la misma imagen sirve para cualquier misión.
+
+**¿Por qué dos etapas en el Dockerfile?** La primera (JDK 21) compila y ejecuta las pruebas; la segunda (JRE 21) solo ejecuta las clases compiladas. La imagen final queda más pequeña y sin herramientas de compilación.
+
+**¿Qué hace `GaleriaNasa`?** Envía una solicitud HTTP `GET` con `HttpClient` a `https://images-api.nasa.gov/search?q=apollo&media_type=image&page_size=3`, con tiempos de espera de . Si recibe código 200, devuelve el cuerpo JSON; si hay un error de conexión o el código no es 200, el programa informa que no pudo consultar la galería.
+
+**¿Por qué la prueba usa un servidor local?** Para que la prueba sea rápida, repetible y no dependa de internet ni de que la API de NASA esté disponible. Solo demuestra que el cliente procesa bien una respuesta conocida, no que el servicio real funcione.
+
+**¿Qué pasa si la API no responde?** La consulta termina por tiempo de espera o por un código distinto de 200, el programa informa que no pudo consultar la galería y no se presenta como éxito. La regla de capacidad no se ve afectada porque la galería es informativa.
+
+## Qué funciona y siguiente paso
+
+Funcionan la regla de capacidad, las 10 pruebas, el CI en GitHub Actions, la ejecución en Docker y la consulta real a la API de NASA. 
+
+## Distribución para la presentación
+
+- Yilmar: 202459662
+- Valentina: 202459411
+
+Sugerencia de reparto: regla y pruebas / Actions y Docker / API de NASA y entrega.
